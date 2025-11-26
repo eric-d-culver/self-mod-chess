@@ -177,34 +177,77 @@ def findAllQueenAffectingPieces():
 				positions.append((x, y))
 	return positions
 
-# calculates movement pattern based on positions of related pieces
-def calculateMovementPattern(pieceType, piecePositions):
+# calculates movement pattern for pawn based on positions of all pawns
+def calculatePawnMovement(piecePositions):
 	"""
-	Calculate movement pattern based on positions of related pieces.
+	Calculate movement pattern for pawns based on positions of all pawns.
+	Movement depends on the furthest distance forward any pawn has gotten.
 	Returns a list of (dx, dy) movement vectors.
-	This is where the self-modifying logic happens!
+	This is where the self-modifying logic happens for pawns!
 	"""
 	if not piecePositions:
-		# If no pieces of this type exist, return empty movement
 		return []
 	
-	# Example: movement could be based on relative positions
-	# For now, let's use a simple example where movement vectors
-	# are determined by the relative positions of pieces
+	# Pawns start at y=1 (white) and y=6 (black)
+	# Forward for white is increasing y, forward for black is decreasing y
+	whiteStartY = 1
+	blackStartY = 6
 	
-	# Get the center of mass of all related pieces
-	if len(piecePositions) == 0:
+	# Find furthest forward distance for each color
+	maxWhiteForward = 0  # Distance forward from starting position
+	maxBlackForward = 0  # Distance forward from starting position
+	
+	for x, y in piecePositions:
+		piece = pieceArray[x][y]
+		pieceColor = getPieceColor(piece)
+		
+		if pieceColor == 1:  # White pawn
+			forwardDistance = y - whiteStartY
+			maxWhiteForward = max(maxWhiteForward, forwardDistance)
+		elif pieceColor == -1:  # Black pawn
+			forwardDistance = blackStartY - y
+			maxBlackForward = max(maxBlackForward, forwardDistance)
+	
+	# Use the maximum forward distance to determine available movements
+	# The further forward pieces have gotten, the more movement options available
+	maxForward = max(maxWhiteForward, maxBlackForward)
+	
+	movements = []
+	
+	# Base movement: can always move forward
+	if maxForward >= 0:
+		movements.append((0, 1))   # White forward
+		movements.append((0, -1))  # Black forward
+	
+	# Additional movement options based on forward progress
+	if maxForward >= 1:
+		movements.append((1, 0))   # Right
+		movements.append((-1, 0))  # Left
+	
+	if maxForward >= 2:
+		movements.append((1, 1))   # Forward-right
+		movements.append((-1, 1))  # Forward-left
+		movements.append((1, -1))  # Backward-right
+		movements.append((-1, -1)) # Backward-left
+	
+	return movements
+
+# calculates movement pattern for knight based on positions of all knights
+def calculateKnightMovement(piecePositions):
+	"""
+	Calculate movement pattern for knights based on positions of all knights.
+	Returns a list of (dx, dy) movement vectors.
+	This is where the self-modifying logic happens for knights!
+	"""
+	if not piecePositions:
 		return []
 	
+	# Get the center of mass of all knights
 	avgX = sum(pos[0] for pos in piecePositions) / len(piecePositions)
 	avgY = sum(pos[1] for pos in piecePositions) / len(piecePositions)
 	
-	# Movement pattern could be based on distances/directions
-	# This is a placeholder - you can modify this logic
+	# Movement pattern based on knight distribution
 	movements = []
-	
-	# Simple example: allow movement in directions based on piece distribution
-	# This is just one possible interpretation - you can customize this
 	for pos in piecePositions:
 		dx = pos[0] - avgX
 		dy = pos[1] - avgY
@@ -214,22 +257,195 @@ def calculateMovementPattern(pieceType, piecePositions):
 			if norm > 0:
 				movements.append((int(dx/norm), int(dy/norm)))
 	
-	# If no unique directions, use default based on piece type
+	# If no unique directions, use default knight movement
 	if not movements:
-		if pieceType == 1:  # Pawn
-			movements = [(0, 1), (0, -1), (1, 0), (-1, 0)]  # Can move in 4 directions
-		elif pieceType == 2:  # Knight
-			movements = [(-2, -1), (-2, 1), (-1, -2), (-1, 2), (1, -2), (1, 2), (2, -1), (2, 1)]
-		elif pieceType == 3:  # Bishop
-			movements = [(-1, -1), (-1, 1), (1, -1), (1, 1)]
-		elif pieceType == 4:  # Rook
-			movements = [(-1, 0), (1, 0), (0, -1), (0, 1)]
-		elif pieceType == 5:  # Queen
-			movements = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
-		elif pieceType == 6:  # King
-			movements = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+		movements = [(-2, -1), (-2, 1), (-1, -2), (-1, 2), (1, -2), (1, 2), (2, -1), (2, 1)]
 	
 	return movements
+
+# calculates movement pattern for bishop based on positions of all bishops
+def calculateBishopMovement(piecePositions):
+	"""
+	Calculate movement pattern for bishops based on positions of all bishops.
+	Returns a list of (dx, dy) movement vectors.
+	This is where the self-modifying logic happens for bishops!
+	"""
+	if not piecePositions:
+		return []
+	
+	# Get the center of mass of all bishops
+	avgX = sum(pos[0] for pos in piecePositions) / len(piecePositions)
+	avgY = sum(pos[1] for pos in piecePositions) / len(piecePositions)
+	
+	# Movement pattern based on bishop distribution
+	movements = []
+	for pos in piecePositions:
+		dx = pos[0] - avgX
+		dy = pos[1] - avgY
+		if dx != 0 or dy != 0:
+			# Normalize direction
+			norm = max(abs(dx), abs(dy))
+			if norm > 0:
+				movements.append((int(dx/norm), int(dy/norm)))
+	
+	# If no unique directions, use default bishop movement
+	if not movements:
+		movements = [(-1, -1), (-1, 1), (1, -1), (1, 1)]
+	
+	return movements
+
+# calculates movement pattern for rook based on positions of all rooks
+def calculateRookMovement(piecePositions):
+	"""
+	Calculate movement pattern for rooks based on positions of all rooks.
+	Movement depends on the furthest distance forward any rook has gotten.
+	Returns a list of (dx, dy) movement vectors.
+	This is where the self-modifying logic happens for rooks!
+	"""
+	if not piecePositions:
+		return []
+	
+	# Rooks start at y=0 (white) and y=7 (black)
+	# Forward for white is increasing y, forward for black is decreasing y
+	whiteStartY = 0
+	blackStartY = 7
+	
+	# Find furthest forward distance for each color
+	maxWhiteForward = 0  # Distance forward from starting position
+	maxBlackForward = 0  # Distance forward from starting position
+	
+	for x, y in piecePositions:
+		piece = pieceArray[x][y]
+		pieceColor = getPieceColor(piece)
+		
+		if pieceColor == 1:  # White rook
+			forwardDistance = y - whiteStartY
+			maxWhiteForward = max(maxWhiteForward, forwardDistance)
+		elif pieceColor == -1:  # Black rook
+			forwardDistance = blackStartY - y
+			maxBlackForward = max(maxBlackForward, forwardDistance)
+	
+	# Use the maximum forward distance to determine available movements
+	# The further forward pieces have gotten, the more movement options available
+	maxForward = max(maxWhiteForward, maxBlackForward)
+	
+	movements = []
+	
+	# Base movement: can always move horizontally and vertically
+	if maxForward >= 0:
+		movements.append((-1, 0))  # Left
+		movements.append((1, 0))    # Right
+		movements.append((0, -1))   # Backward (for white), Forward (for black)
+		movements.append((0, 1))    # Forward (for white), Backward (for black)
+	
+	# Additional movement options based on forward progress
+	if maxForward >= 1:
+		movements.append((-1, -1))  # Diagonal backward-left
+		movements.append((1, -1))   # Diagonal backward-right
+		movements.append((-1, 1))   # Diagonal forward-left
+		movements.append((1, 1))    # Diagonal forward-right
+	
+	if maxForward >= 2:
+		# Can move like a knight in some directions
+		movements.append((-2, -1))
+		movements.append((-2, 1))
+		movements.append((2, -1))
+		movements.append((2, 1))
+		movements.append((-1, -2))
+		movements.append((-1, 2))
+		movements.append((1, -2))
+		movements.append((1, 2))
+	
+	return movements
+
+# calculates movement pattern for queen based on positions of rooks, bishops, and queens
+def calculateQueenMovement(piecePositions):
+	"""
+	Calculate movement pattern for queens based on positions of all rooks, bishops, and queens.
+	Returns a list of (dx, dy) movement vectors.
+	This is where the self-modifying logic happens for queens!
+	"""
+	if not piecePositions:
+		return []
+	
+	# Get the center of mass of all rooks, bishops, and queens
+	avgX = sum(pos[0] for pos in piecePositions) / len(piecePositions)
+	avgY = sum(pos[1] for pos in piecePositions) / len(piecePositions)
+	
+	# Movement pattern based on distribution
+	movements = []
+	for pos in piecePositions:
+		dx = pos[0] - avgX
+		dy = pos[1] - avgY
+		if dx != 0 or dy != 0:
+			# Normalize direction
+			norm = max(abs(dx), abs(dy))
+			if norm > 0:
+				movements.append((int(dx/norm), int(dy/norm)))
+	
+	# If no unique directions, use default queen movement
+	if not movements:
+		movements = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+	
+	return movements
+
+# calculates movement pattern for king based on positions of all kings
+def calculateKingMovement(piecePositions):
+	"""
+	Calculate movement pattern for kings based on positions of all kings.
+	Returns a list of (dx, dy) movement vectors.
+	This is where the self-modifying logic happens for kings!
+	"""
+	if not piecePositions:
+		return []
+	
+	# Get the center of mass of all kings
+	avgX = sum(pos[0] for pos in piecePositions) / len(piecePositions)
+	avgY = sum(pos[1] for pos in piecePositions) / len(piecePositions)
+	
+	# Movement pattern based on king distribution
+	movements = []
+	for pos in piecePositions:
+		dx = pos[0] - avgX
+		dy = pos[1] - avgY
+		if dx != 0 or dy != 0:
+			# Normalize direction
+			norm = max(abs(dx), abs(dy))
+			if norm > 0:
+				movements.append((int(dx/norm), int(dy/norm)))
+	
+	# If no unique directions, use default king movement
+	if not movements:
+		movements = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+	
+	return movements
+
+# calculates movement pattern based on positions of related pieces
+def calculateMovementPattern(pieceType, piecePositions):
+	"""
+	Calculate movement pattern based on positions of related pieces.
+	Returns a list of (dx, dy) movement vectors.
+	Dispatches to piece-specific calculation functions.
+	"""
+	if not piecePositions:
+		# If no pieces of this type exist, return empty movement
+		return []
+	
+	# Dispatch to piece-specific functions
+	if pieceType == 1:  # Pawn
+		return calculatePawnMovement(piecePositions)
+	elif pieceType == 2:  # Knight
+		return calculateKnightMovement(piecePositions)
+	elif pieceType == 3:  # Bishop
+		return calculateBishopMovement(piecePositions)
+	elif pieceType == 4:  # Rook
+		return calculateRookMovement(piecePositions)
+	elif pieceType == 5:  # Queen
+		return calculateQueenMovement(piecePositions)
+	elif pieceType == 6:  # King
+		return calculateKingMovement(piecePositions)
+	else:
+		return []
 
 # gets valid moves for a piece at position (x, y)
 def getValidMoves(x, y):
