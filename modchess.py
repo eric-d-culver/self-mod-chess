@@ -294,16 +294,14 @@ def calculateBishopMovement(piecePositions):
 	
 	return movements
 
-# calculates movement pattern for rook based on positions of all rooks
-def calculateRookMovement(piecePositions):
+# gets the maximum forward distance any rook has moved
+def getRookMaxForward(piecePositions):
 	"""
-	Calculate movement pattern for rooks based on positions of all rooks.
-	Movement depends on the furthest distance forward any rook has gotten.
-	Returns a list of (dx, dy) movement vectors.
-	This is where the self-modifying logic happens for rooks!
+	Calculate the maximum forward distance any rook has moved from its starting position.
+	Returns the max forward distance (0-7).
 	"""
 	if not piecePositions:
-		return []
+		return 0
 	
 	# Rooks start at y=0 (white) and y=7 (black)
 	# Forward for white is increasing y, forward for black is decreasing y
@@ -325,38 +323,20 @@ def calculateRookMovement(piecePositions):
 			forwardDistance = blackStartY - y
 			maxBlackForward = max(maxBlackForward, forwardDistance)
 	
-	# Use the maximum forward distance to determine available movements
-	# The further forward pieces have gotten, the more movement options available
-	maxForward = max(maxWhiteForward, maxBlackForward)
-	
-	movements = []
-	
-	# Base movement: can always move horizontally and vertically
-	if maxForward >= 0:
-		movements.append((-1, 0))  # Left
-		movements.append((1, 0))    # Right
-		movements.append((0, -1))   # Backward (for white), Forward (for black)
-		movements.append((0, 1))    # Forward (for white), Backward (for black)
-	
-	# Additional movement options based on forward progress
-	if maxForward >= 1:
-		movements.append((-1, -1))  # Diagonal backward-left
-		movements.append((1, -1))   # Diagonal backward-right
-		movements.append((-1, 1))   # Diagonal forward-left
-		movements.append((1, 1))    # Diagonal forward-right
-	
-	if maxForward >= 2:
-		# Can move like a knight in some directions
-		movements.append((-2, -1))
-		movements.append((-2, 1))
-		movements.append((2, -1))
-		movements.append((2, 1))
-		movements.append((-1, -2))
-		movements.append((-1, 2))
-		movements.append((1, -2))
-		movements.append((1, 2))
-	
-	return movements
+	# Return the maximum forward distance across both colors
+	return max(maxWhiteForward, maxBlackForward)
+
+# calculates movement pattern for rook based on positions of all rooks
+def calculateRookMovement(piecePositions):
+	"""
+	Calculate movement pattern for rooks based on positions of all rooks.
+	Rooks always move orthogonally (like standard rooks).
+	The range is limited by maxForward + 1 in getValidMoves.
+	Returns a list of (dx, dy) movement vectors (orthogonal only).
+	This is where the self-modifying logic happens for rooks!
+	"""
+	# Rooks always move orthogonally in all four directions
+	return [(-1, 0), (1, 0), (0, -1), (0, 1)]
 
 # calculates movement pattern for queen based on positions of rooks, bishops, and queens
 def calculateQueenMovement(piecePositions):
@@ -469,12 +449,20 @@ def getValidMoves(x, y):
 	# Calculate movement pattern based on related pieces
 	movementVectors = calculateMovementPattern(pieceType, relatedPositions)
 	
+	# For rooks, calculate max movement range based on forward progress
+	maxMoveDistance = 8  # Default for sliding pieces
+	if pieceType == 4:  # Rook
+		maxForward = getRookMaxForward(relatedPositions)
+		maxMoveDistance = maxForward + 1
+	
 	# Generate valid moves
 	validMoves = []
 	for dx, dy in movementVectors:
 		# For sliding pieces (bishop, rook, queen), check multiple squares
 		if pieceType in [3, 4, 5]:  # bishop, rook, queen
-			for distance in range(1, 8):
+			# Use maxMoveDistance for rooks, 8 for bishops and queens
+			distanceLimit = maxMoveDistance if pieceType == 4 else 8
+			for distance in range(1, distanceLimit + 1):
 				newX = x + dx * distance
 				newY = y + dy * distance
 				if newX < 0 or newX >= X_SQUARES or newY < 0 or newY >= Y_SQUARES:
